@@ -10,6 +10,14 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  bool _isDarkMode = false;
+
+  void _toggleTheme() {
+    setState(() {
+      _isDarkMode = !_isDarkMode;
+    });
+  }
+
   final List<Task> _tasks = [
     Task(name: 'wash dishes'),
     Task(name: 'do homework', isComplete: true),
@@ -100,17 +108,28 @@ class _HomePageState extends State<HomePage> {
             separatorBuilder: (_, _) => SizedBox(height: 20),
           );
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tasks')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Center(
-          child: Column(
-            spacing: 30,
-            children: [
-              Expanded(child: Scrollbar(child: tasks)),
-              addTaskRow,
-            ],
+    return Theme(
+      data: _isDarkMode ? ThemeData.dark() : ThemeData.light(),
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Tasks'),
+          actions: [
+            IconButton(
+              icon: Icon(_isDarkMode ? Icons.wb_sunny : Icons.nightlight_round),
+              onPressed: _toggleTheme,
+            ),
+          ],
+        ),
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Center(
+            child: Column(
+              spacing: 30,
+              children: [
+                Expanded(child: Scrollbar(child: tasks)),
+                addTaskRow,
+              ],
+            ),
           ),
         ),
       ),

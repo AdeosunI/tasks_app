@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:tasks_app/data/tasks.dart';
+import 'package:tasks_app/data/database_helper.dart';
 import 'package:tasks_app/widgets/taskview.dart';
 
 class HomePage extends StatefulWidget {
@@ -11,6 +11,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   bool _isDarkMode = false;
+  final dbHelper = DatabaseHelper();
+  List<Map<String, dynamic>> _tasks = [];
+  late final TextEditingController _newTaskFieldController;
 
   void _toggleTheme() {
     setState(() {
@@ -18,17 +21,19 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  final List<Task> _tasks = [
-    Task(name: 'wash dishes'),
-    Task(name: 'do homework', isComplete: true),
-    Task(name: 'buy food'),
-  ];
-  late final TextEditingController _newTaskFieldController;
-
   @override
   void initState() {
-    _newTaskFieldController = TextEditingController();
     super.initState();
+    _newTaskFieldController = TextEditingController();
+    _initDatabase();
+  }
+
+  Future<void> _initDatabase() async {
+    await dbHelper.init();
+    final data = await dbHelper.queryAllRows();
+    setState(() {
+      _tasks = data;
+    });
   }
 
   @override
@@ -37,15 +42,15 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  void addTask(String name) {
+  Future<void> addTask(String name) async {
     final String newTaskName = name.trim();
-
     if (newTaskName.isEmpty) return;
 
-    Task newTask = Task(name: newTaskName);
+    await dbHelper.insert({'name': newTaskName});
 
+    final data = await dbHelper.queryAllRows();
     setState(() {
-      _tasks.add(newTask);
+      _tasks = data;
     });
 
     _newTaskFieldController.clear();
@@ -66,7 +71,7 @@ class _HomePageState extends State<HomePage> {
               ).requestFocus(FocusScope.of(context).focusedChild);
             },
             controller: _newTaskFieldController,
-            decoration: InputDecoration(
+            decoration: const InputDecoration(
               border: OutlineInputBorder(),
               hintText: 'task name',
               labelText: 'Create a new task',
@@ -82,30 +87,39 @@ class _HomePageState extends State<HomePage> {
     );
 
     final tasks = _tasks.isEmpty
-        ? Center(
+        ? const Center(
             child: Text('Create tasks below for them to be displayed here'),
           )
         : ListView.separated(
             padding: const EdgeInsets.all(8),
             itemCount: _tasks.length,
-            itemBuilder: (_, index) => SizedBox(
-              key: ValueKey(_tasks[index].hashCode),
-              height: 65,
-              child: Taskview(
-                task: _tasks[index],
-                toggleDone: () {
-                  setState(() {
-                    _tasks[index].isComplete = !(_tasks[index].isComplete);
-                  });
-                },
-                deleteTask: () {
-                  setState(() {
-                    _tasks.removeAt(index);
-                  });
-                },
-              ),
-            ),
-            separatorBuilder: (_, _) => SizedBox(height: 20),
+            itemBuilder: (_, index) {
+              final task = _tasks[index];
+
+              return SizedBox(
+                key: ValueKey(task['id']),
+                height: 65,
+                child: Taskview(
+                  task: task,
+                  toggleDone: () async {
+                    final newStatus = task['is_complete'] == 0;
+                    await dbHelper.updateIsComplete(task['id'], newStatus);
+                    final data = await dbHelper.queryAllRows();
+                    setState(() {
+                      _tasks = data;
+                    });
+                  },
+                  deleteTask: () async {
+                    await dbHelper.delete(task['id']);
+                    final data = await dbHelper.queryAllRows();
+                    setState(() {
+                      _tasks = data;
+                    });
+                  },
+                ),
+              );
+            },
+            separatorBuilder: (_, __) => const SizedBox(height: 20),
           );
 
     return Theme(

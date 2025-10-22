@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:tasks_app/data/tasks.dart';
 
 class Taskview extends StatelessWidget {
   final VoidCallback toggleDone;
   final VoidCallback deleteTask;
-  final Task task;
+  final Map<String, dynamic> task;
 
   const Taskview({
     super.key,
@@ -26,10 +25,13 @@ class Taskview extends StatelessWidget {
         children: [
           Row(
             children: [
-              Checkbox(value: task.isComplete, onChanged: (_) => toggleDone()),
+              Checkbox(
+                value: (task['is_complete'] == 1 ? true : false),
+                onChanged: (_) => toggleDone(),
+              ),
               const SizedBox(width: 8),
               Text(
-                task.name,
+                task['name'],
                 style: const TextStyle(fontSize: 16),
                 overflow: TextOverflow.ellipsis,
               ),
